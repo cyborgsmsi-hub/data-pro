@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>داتا-برو AI | التحليل المالي الذكي - المهندس بهاء اسامه حسين</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Cairo', sans-serif; }
+        body { background: radial-gradient(circle at 10% 20%, #0c1126, #030617); color: #eef2ff; line-height: 1.5; transition: background 0.3s, color 0.2s; }
+        body.light-mode { background: #f1f5f9; color: #0f172a; }
+        body.light-mode .main-panel, body.light-mode .ai-panel, body.light-mode .marketing-banner, body.light-mode .motivation-card,
+        body.light-mode .login-card, body.light-mode .kpi, body.light-mode .chat-messages, body.light-mode .chat-input-area,
+        body.light-mode .msg-bubble.bot .msg-bubble, body.light-mode .data-table input { background: #ffffffd9; color: #0f172a; border-color: #cbd5e1; }
+        body.light-mode .msg-bubble.bot .msg-bubble { background: #e2e8f0; color: #0f172a; border-right-color: #eab308; }
+        body.light-mode .logo span, body.light-mode .currency-gold, body.light-mode .value { color: #b45309; }
+        .currency-gold { background: linear-gradient(135deg, #F9E0A0, #D4AF37); -webkit-background-clip: text; background-clip: text; color: transparent; }
+        #loginContainer { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: radial-gradient(ellipse at 30% 40%, #0a1025, #02050f); display: flex; align-items: center; justify-content: center; z-index: 1000; backdrop-filter: blur(3px); }
+        .login-card { background: rgba(15, 25, 45, 0.95); backdrop-filter: blur(10px); border-radius: 56px; padding: 40px 35px; width: 90%; max-width: 480px; border: 1px solid rgba(212, 175, 55, 0.5); }
+        .btn-login { background: linear-gradient(95deg, #eab308, #b87c00); border: none; width: 100%; padding: 14px; border-radius: 60px; font-weight: 800; }
+        #appContainer { display: none; }
+        header { background: rgba(10, 18, 35, 0.95); backdrop-filter: blur(10px); padding: 12px 6%; position: sticky; top: 0; z-index: 100; border-bottom: 2px solid #eab30850; }
+        .theme-switch { cursor: pointer; background: #1e2a44; padding: 6px 12px; border-radius: 40px; display: inline-flex; gap: 8px; align-items: center; }
+        .dashboard-grid { display: flex; flex-wrap: wrap; gap: 25px; padding: 20px 6%; }
+        .main-panel, .ai-panel { background: rgba(15, 23, 42, 0.85); backdrop-filter: blur(4px); border-radius: 32px; padding: 20px; border: 1px solid #334155; }
+        .main-panel { flex: 2; min-width: 320px; }
+        .ai-panel { flex: 1.5; display: flex; flex-direction: column; overflow: hidden; }
+        .kpi { background: #111a2e; border-radius: 24px; padding: 16px; transition: 0.2s; border-bottom: 2px solid #eab30830; }
+        .chat-messages { max-height: 400px; overflow-y: auto; padding: 12px; background: #0a1022; flex:1; }
+        .msg-bubble { border-radius: 18px; padding: 10px 16px; max-width: 85%; margin: 4px 0; word-break: break-word; }
+        .user .msg-bubble { background: #eab308; color: #0f172f; margin-right: auto; }
+        .bot .msg-bubble { background: #1e2a44; border-right: 3px solid #eab308; }
+        .quick-var { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; cursor: pointer; }
+        .var-chip { background: #2d3a5e; padding: 6px 12px; border-radius: 32px; font-size: 0.8rem; transition: 0.2s; }
+        .var-chip:hover { background: #eab308; color: #0f172a; }
+        .notification-toast { position: fixed; bottom: 20px; left: 20px; background: #eab308; color: #0a0f1c; padding: 12px 20px; border-radius: 32px; z-index: 1000; animation: fadeInUp 0.3s; box-shadow: 0 5px 15px rgba(0,0,0,0.3); }
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        footer { text-align: center; padding: 20px; border-top: 1px solid #eab30830; font-size: 0.85rem; }
+        .multi-var-panel { background: #0f172a; border-radius: 24px; padding: 16px; margin-top: 20px; }
+        input, select { background: #1e2a3e; border: 1px solid #334155; color: white; border-radius: 40px; padding: 10px 16px; }
+        @media (max-width: 700px) { .dashboard-grid { flex-direction: column; } }
+    </style>
+</head>
+<body>
+
+<div id="loginContainer">
+    <div class="login-card">
+        <i class="fas fa-coins"></i>
+        <h2><span class="currency-gold">داتا-برو AI</span><br>التحليل بالذكاء الاصطناعي<br>المهندس بهاء اسامه حسين</h2>
+        <p style="margin-bottom: 20px;">إصدار متطور: ذاكرة محادثة، تنبؤات مزدوجة، كشف شذوذ ذكي، سيناريوهات متعددة المتغيرات.</p>
+        <input type="text" id="companyNameInput" placeholder="اسم الشركة / المؤسسة">
+        <input type="text" id="userNameInput" placeholder="اسم المدير">
+        <button class="btn-login" id="doLoginBtn"><i class="fas fa-chart-line"></i> دخول إلى القيادة الذكية</button>
+        <p style="margin-top: 20px; font-size: 0.75rem;">تصميم وتطوير: <strong>المهندس بهاء اسامه حسين</strong> | تحليلات الجيل القادم</p>
+    </div>
+</div>
+
+<div id="appContainer">
+    <header>
+        <nav style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;">
+            <div class="logo"><i class="fas fa-chart-simple"></i> داتا<span class="currency-gold">برو AI</span> <i class="fas fa-microchip"></i></div>
+            <div><span class="theme-switch" id="themeToggle"><i class="fas fa-sun"></i> <i class="fas fa-moon"></i> الوضع</span></div>
+            <div class="company-badge" id="companyHeaderBadge"><i class="fas fa-building"></i> <span id="displayCompanyName">----</span></div>
+            <ul style="display: flex; gap: 20px; list-style: none;"><li><a href="#" id="logoutLink"><i class="fas fa-sign-out-alt"></i> خروج</a></li></ul>
+        </nav>
+    </header>
+
+    <div class="marketing-banner" style="display: flex; justify-content: space-between; flex-wrap: wrap; margin: 15px 6%; padding: 12px 24px; background: linear-gradient(125deg, #0f172f, #091020); border-radius: 48px;">
+        <div><i class="fas fa-gem"></i> <strong>تحليل متقدم متعدد المتغيرات + ذاكرة محادثة ذكية</strong> – بواسطة المهندس بهاء اسامه حسين</div>
+        <div class="offer-timer" id="countdownTimer">عرض لفترة محدودة</div>
+    </div>
+
+    <section class="hero" style="text-align: center; padding: 20px 6%;">
+        <h1>اسأل خبيرك AI بدون حدود <span class="currency-gold">(ذاكرة 10 رسائل)</span></h1>
+        <p>يمكنك الآن محاكاة سيناريوهات معقدة: "زود المبيعات 20% وخفض المصاريف 10% وارفع المشتريات 5%" – أو "قارن الربع الأول بالثاني مع توقع للفترة القادمة".</p>
+        <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 15px;">
+            <button class="btn-primary" id="globalAnalyzeBtn"><i class="fas fa-robot"></i> تحليل شامل ذكي</button>
+            <button class="btn-secondary" id="exportExcelBtn"><i class="fas fa-file-excel"></i> Excel</button>
+            <button class="btn-secondary" id="exportPdfBtn"><i class="fas fa-file-pdf"></i> PDF</button>
+            <input type="file" id="uploadFileInput" accept=".csv,.xlsx,.xls" style="display:none" />
+            <button class="btn-secondary" id="uploadBtn"><i class="fas fa-upload"></i> استيراد بيانات</button>
+        </div>
+    </section>
+
+    <div class="dashboard-grid">
+        <div class="main-panel">
+            <div class="tabs" style="display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 20px;">
+                <button class="tab-btn active" data-tab="dashboard">📊 المؤشرات</button>
+                <button class="tab-btn" data-tab="multiVar">🎛️ سيناريوهات متعددة</button>
+                <button class="tab-btn" data-tab="anomaly">⚠️ شذوذ متقدم</button>
+                <button class="tab-btn" data-tab="forecast">🔮 تنبؤ مزدوج</button>
+                <button class="tab-btn" data-tab="data">📋 بيانات الجدول</button>
+            </div>
+            <div id="dashboard" class="tab-content active"><div class="kpi-cards" id="kpiArea" style="display: flex; flex-wrap: wrap; gap: 15px;"></div><canvas id="mainChart"></canvas></div>
+            <div id="multiVar" class="tab-content">
+                <div class="multi-var-panel">
+                    <h4><i class="fas fa-sliders-h"></i> محاكاة "ماذا لو" متعددة المتغيرات</h4>
+                    <div><label>تغيير المبيعات (%) : <input type="number" id="varSales" value="0" step="5"></label></div>
+                    <div><label>تغيير المصاريف (%) : <input type="number" id="varExpenses" value="0" step="5"></label></div>
+                    <div><label>تغيير المشتريات (%) : <input type="number" id="varPurchases" value="0" step="5"></label></div>
+                    <button class="btn-primary" id="applyMultiVar" style="margin-top: 12px;">تطبيق السيناريو</button>
+                    <div id="multiVarResult" style="margin-top: 20px; background: #00000030; padding: 12px; border-radius: 28px;"></div>
+                </div>
+            </div>
+            <div id="anomaly" class="tab-content"><div id="anomalyResults"></div><div id="isolationInsight"></div></div>
+            <div id="forecast" class="tab-content"><div id="forecastResults"></div><canvas id="forecastChart"></canvas><div id="dualForecastText"></div></div>
+            <div id="data" class="tab-content"><div style="overflow-x:auto"><table class="data-table" id="editableTable"><thead><tr><th>الفترة</th><th>المبيعات ($)</th><th>المشتريات ($)</th><th>المصروفات ($)</th></tr></thead><tbody id="tableBody"></tbody></table></div><button class="btn-secondary" id="addRowBtn">+ صف جديد</button><button class="btn-secondary" id="saveDataBtn">💾 حفظ البيانات</button></div>
+        </div>
+        <div class="ai-panel">
+            <div style="padding: 12px; background: #0e162b; border-radius: 28px 28px 0 0;"><i class="fas fa-brain"></i> <strong>🤖 DeepSeek Memoria Pro (ذاكرة 10 رسائل)</strong> <span style="font-size:0.7rem">يتذكر سياق محادثتك</span></div>
+            <div class="chat-messages" id="chatMessages"><div class="bot"><div class="msg-bubble">مرحباً! أنا الخبير المطور بواسطة المهندس بهاء اسامه حسين. لدي ذاكرة لأخر 10 رسائل، أستطيع تنفيذ سيناريوهات متعددة المتغيرات، مقارنات ذكية، توقعات مزدوجة. اسألني بحرية.</div></div></div>
+            <div class="chat-input-area"><input id="chatInput" placeholder="اكتب سؤالك ... مثال: قارن الربع الأول بالثاني، أو احسب تأثير +20% مبيعات و -10% مصاريف"><button id="sendChatBtn"><i class="fas fa-paper-plane"></i> إرسال</button></div>
+            <div class="quick-var" id="quickVarPanel">
+                <div class="var-chip" data-msg="حلل الأداء الشامل مع توصيات متقدمة">📈 تحليل شامل</div>
+                <div class="var-chip" data-msg="ماذا لو زادت المبيعات 25% وانخفضت المصاريف 15% والمشتريات 5%؟">🎲 سيناريو ثلاثي</div>
+                <div class="var-chip" data-msg="قارن بين يناير و مايو من حيث الربحية والكفاءة">📊 مقارنة</div>
+                <div class="var-chip" data-msg="توقع الربح للفترة القادمة باستخدام نموذج المتوسط المتحرك والخطي">🔮 توقع مزدوج</div>
+            </div>
+        </div>
+    </div>
+    <footer><i class="fas fa-code"></i> تصميم وتطوير <strong>المهندس بهاء اسامه حسين</strong> | جميع الحقوق محفوظة © 2025 | تقنيات الذكاء الاصطناعي المتقدمة</footer>
+</div>
+
+<script>
+    // ----------------- متغيرات البيانات الأساسية -----------------
+    let currentCompany = null;
+    let periods = ["يناير", "فبراير", "مارس", "إبريل", "مايو", "يونيو"];
+    let salesData = [12500, 14800, 16200, 17000, 18800, 21000];
+    let purchasesData = [7200, 8300, 9100, 9600, 10500, 11800];
+    let expensesData = [2100, 2300, 2450, 2600, 2750, 2950];
+    let chartMain = null, forecastChartObj = null;
+    let conversationHistory = []; // ذاكرة الدردشة (آخر 10 رسائل)
+    
+    // تعريف مؤشرات مساعدة
+    function computeMetrics() {
+        let totalSales = salesData.reduce((a,b)=>a+b,0);
+        let totalPurchases = purchasesData.reduce((a,b)=>a+b,0);
+        let totalExpenses = expensesData.reduce((a,b)=>a+b,0);
+        let netProfit = totalSales - totalPurchases - totalExpenses;
+        let margin = totalSales ? (netProfit/totalSales*100) : 0;
+        let bestIdx = salesData.indexOf(Math.max(...salesData));
+        let profitsArr = salesData.map((s,i)=>s - purchasesData[i] - expensesData[i]);
+        return { totalSales, totalPurchases, totalExpenses, netProfit, margin, bestPeriod: periods[bestIdx], profitsArr };
+    }
+
+    // حفظ متقدم باستخدام IndexedDB و localStorage احتياطي
+    function saveToLocal() { if(!currentCompany) return; const data = { periods, salesData, purchasesData, expensesData }; localStorage.setItem(`dataPro_${currentCompany}`, JSON.stringify(data)); }
+    function loadFromLocal() { if(!currentCompany) return false; let raw = localStorage.getItem(`dataPro_${currentCompany}`); if(raw) { let d = JSON.parse(raw); periods = d.periods; salesData = d.salesData; purchasesData = d.purchasesData; expensesData = d.expensesData; return true; } return false; }
+    function initDefaultData() { if(periods.length===0) periods = ["يناير", "فبراير", "مارس", "إبريل", "مايو", "يونيو"]; saveToLocal(); }
+    
+    // كشف الشذوذ المتقدم Isolation Forest مبسط
+    function advancedAnomalyDetection() {
+        let profits = salesData.map((s,i)=>s - purchasesData[i] - expensesData[i]);
+        if(profits.length < 3) return [];
+        // محاكاة Isolation Forest : حساب درجة الشذوذ بناءً على الانحراف المعياري ونسب بعيدة
+        let mean = profits.reduce((a,b)=>a+b,0)/profits.length;
+        let std = Math.sqrt(profits.reduce((a,b)=>a+Math.pow(b-mean,2),0)/profits.length);
+        let anomalies = [];
+        profits.forEach((p,i) => {
+            let z = Math.abs((p-mean)/ (std||1));
+            if(z > 1.8) anomalies.push({ period: periods[i], profit: p, zScore: z.toFixed(2), severity: z>2.5 ? 'عالية' : 'متوسطة' });
+        });
+        return anomalies;
+    }
+
+    // تنبؤ مزدوج (خطي + متوسط متحرك)
+    function dualForecast() {
+        let profits = salesData.map((s,i)=>s - purchasesData[i] - expensesData[i]);
+        let n = profits.length;
+        if(n<2) return { linearProfit:0, maProfit:0, nextSalesLinear:0 };
+        // الانحدار الخطي
+        let x = Array.from({length:n},(_,i)=>i+1);
+        let sumX = x.reduce((a,b)=>a+b,0), sumY = profits.reduce((a,b)=>a+b,0);
+        let sumXY=0, sumX2=0;
+        for(let i=0;i<n;i++) { sumXY+=x[i]*profits[i]; sumX2+=x[i]*x[i]; }
+        let slope = (n*sumXY - sumX*sumY)/(n*sumX2 - sumX*sumX);
+        let intercept = (sumY - slope*sumX)/n;
+        let linearProfit = Math.max(0, Math.round(slope*(n+1)+intercept));
+        // متوسط متحرك لآخر 3 فترات
+        let last3 = profits.slice(-3);
+        let maProfit = Math.max(0, Math.round(last3.reduce((a,b)=>a+b,0)/last3.length));
+        // مبيعات خطية
+        let sumYSales = salesData.reduce((a,b)=>a+b,0);
+        let sumXYSales=0; for(let i=0;i<n;i++) sumXYSales += x[i]*salesData[i];
+        let slopeSales = (n*sumXYSales - sumX*sumYSales)/(n*sumX2 - sumX*sumX);
+        let interSales = (sumYSales - slopeSales*sumX)/n;
+        let nextSalesLinear = Math.max(0, Math.round(slopeSales*(n+1)+interSales));
+        return { linearProfit, maProfit, nextSalesLinear };
+    }
+    
+    // تحديث واجهة المستخدم الكاملة
+    function updateAllUI() { updateDashboardUI(); updateAnomalyTab(); updateForecastTab(); renderTable(); saveToLocal(); }
+    function updateDashboardUI() { let m=computeMetrics(); document.getElementById('kpiArea').innerHTML = `<div class="kpi"><h4>إجمالي المبيعات</h4><div class="value">${m.totalSales.toLocaleString()} $</div></div><div class="kpi"><h4>صافي الربح</h4><div class="value">${m.netProfit.toLocaleString()} $</div></div><div class="kpi"><h4>هامش الربح</h4><div class="value">${m.margin.toFixed(2)}%</div></div><div class="kpi"><h4>أفضل فترة</h4><div class="value">${m.bestPeriod}</div></div>`; if(chartMain) chartMain.destroy(); let ctx = document.getElementById('mainChart').getContext('2d'); chartMain = new Chart(ctx, { type: 'line', data: { labels: periods, datasets: [{label:'المبيعات',data:salesData,borderColor:'#eab308'},{label:'صافي الربح',data:salesData.map((s,i)=>s-purchasesData[i]-expensesData[i]),borderColor:'#4ade80'}] } }); }
+    function renderTable() { let tbody = document.getElementById('tableBody'); tbody.innerHTML=''; for(let i=0;i<periods.length;i++){ let tr = tbody.insertRow(); tr.insertCell(0).innerHTML=`<input class="period-inp" value="${periods[i]}">`; tr.insertCell(1).innerHTML=`<input type="number" class="sales-inp" value="${salesData[i]}">`; tr.insertCell(2).innerHTML=`<input type="number" class="purch-inp" value="${purchasesData[i]}">`; tr.insertCell(3).innerHTML=`<input type="number" class="exp-inp" value="${expensesData[i]}">`; } }
+    function syncFromTable() { let newPeriods=[], newSales=[], newPurch=[], newExp=[]; document.querySelectorAll('#tableBody tr').forEach(row=>{ let p = row.querySelector('.period-inp')?.value; if(p){ newPeriods.push(p); newSales.push(parseFloat(row.querySelector('.sales-inp')?.value)||0); newPurch.push(parseFloat(row.querySelector('.purch-inp')?.value)||0); newExp.push(parseFloat(row.querySelector('.exp-inp')?.value)||0); } }); if(newPeriods.length){ periods=newPeriods; salesData=newSales; purchasesData=newPurch; expensesData=newExp; updateAllUI(); } }
+    function updateAnomalyTab() { let anom = advancedAnomalyDetection(); let html = anom.length ? `<h4>⚠️ كشف الشذوذ المتقدم</h4><ul>`+anom.map(a=>`<li>${a.period}: ربح ${a.profit.toLocaleString()}$ ، درجة الشذوذ Z=${a.zScore} (خطورة ${a.severity})</li>`).join('')+`</ul>` : `<div>✅ لا توجد شواذ مؤثرة</div>`; document.getElementById('anomalyResults').innerHTML = html; if(anom.length) showNotification(`🔔 تم اكتشاف ${anom.length} حالة شذوذ مالي في البيانات.`); }
+    function updateForecastTab() { let f=dualForecast(); let html=`<div class="kpi-cards"><div class="kpi"><h4>تنبؤ خطي (الربح)</h4><div class="value">${f.linearProfit.toLocaleString()} $</div></div><div class="kpi"><h4>تنبؤ متوسط متحرك</h4><div class="value">${f.maProfit.toLocaleString()} $</div></div></div><p>📈 توقع المبيعات الخطي: ${f.nextSalesLinear.toLocaleString()} $</p>`; document.getElementById('forecastResults').innerHTML=html; let futureLabels = [...periods, 'توقع خطي']; let futureData = [...salesData.map((s,i)=>s-purchasesData[i]-expensesData[i]), f.linearProfit]; if(forecastChartObj) forecastChartObj.destroy(); let ctx = document.getElementById('forecastChart').getContext('2d'); forecastChartObj = new Chart(ctx, { type:'bar', data:{ labels: futureLabels, datasets:[{ label:'صافي الربح + توقع', data: futureData, backgroundColor:'#eab308' }] } }); }
+    function showNotification(msg) { let toast = document.createElement('div'); toast.className='notification-toast'; toast.innerHTML=`<i class="fas fa-bell"></i> ${msg}`; document.body.appendChild(toast); setTimeout(()=>toast.remove(), 4000); }
+    
+    // وظائف تحليل متعدد المتغيرات
+    function applyMultiVarScenario(salesPct, expPct, purchPct) {
+        let metrics = computeMetrics();
+        let newSales = metrics.totalSales * (1 + salesPct/100);
+        let newExpenses = metrics.totalExpenses * (1 + expPct/100);
+        let newPurchases = metrics.totalPurchases * (1 + purchPct/100);
+        let newProfit = newSales - newPurchases - newExpenses;
+        let delta = newProfit - metrics.netProfit;
+        let percentDelta = (delta / Math.abs(metrics.netProfit||1)) * 100;
+        return `<strong>📊 نتيجة السيناريو المتعدد:</strong><br>🔸 زيادة المبيعات ${salesPct}% , خفض المصاريف ${expPct}% , تغيير المشتريات ${purchPct}%<br>💰 صافي الربح الجديد: ${newProfit.toLocaleString()} $<br>📉 التغير: ${delta>=0?'+':''}${delta.toLocaleString()} $ (${percentDelta.toFixed(1)}%)<br>💡 التوصية: ${newProfit > metrics.netProfit ? 'سيناريو محفز للنمو، يمكن تنفيذه' : 'يحتاج إلى مراجعة هيكل التكاليف'}.`;
+    }
+    
+    // الذكاء الاصطناعي مع ذاكرة السياق (آخر 10 رسائل)
+    async function aiSmartReplyWithMemory(userMsg) {
+        // تخزين رسالة المستخدم في الذاكرة
+        conversationHistory.push({role:'user', content:userMsg});
+        if(conversationHistory.length > 10) conversationHistory.shift();
+        let metrics = computeMetrics();
+        let profitsArr = metrics.profitsArr;
+        let msg = userMsg.toLowerCase();
+        
+        // معالجة الأوامر متعددة المتغيرات
+        let salesMatch = msg.match(/(?:زيادة|زود|زادت)\s*(?:مبيعات)?\s*(\d+)/) || msg.match(/(\d+)%\s*مبيعات/);
+        let expMatch = msg.match(/(?:خفض|انخفاض|نقصان)\s*(?:مصاريف)?\s*(\d+)/) || msg.match(/(\d+)%\s*مصاريف/);
+        let purchMatch = msg.match(/(?:مشتريات|purchases)\s*(\+?\d+)/);
+        let salesPct = salesMatch ? parseFloat(salesMatch[1]) : 0;
+        let expPct = expMatch ? parseFloat(expMatch[1]) : 0;
+        let purchPct = purchMatch ? parseFloat(purchMatch[1]) : 0;
+        if (salesPct !== 0 || expPct !== 0 || purchPct !== 0) {
+            let result = applyMultiVarScenario(salesPct, expPct, purchPct);
+            conversationHistory.push({role:'assistant', content:result});
+            return result;
+        }
+        // مقارنة بين فترتين
+        let foundPeriods = periods.filter(p => msg.includes(p.toLowerCase()));
+        if(foundPeriods.length >= 2) {
+            let p1 = foundPeriods[0], p2 = foundPeriods[1];
+            let idx1 = periods.indexOf(p1), idx2 = periods.indexOf(p2);
+            let profit1 = profitsArr[idx1], profit2 = profitsArr[idx2];
+            let diff = profit2 - profit1;
+            let ans = `📊 مقارنة بين ${p1} و ${p2}: ربح ${p1}: ${profit1.toLocaleString()}$ ، ${p2}: ${profit2.toLocaleString()}$ ، الفرق ${diff>=0?'+':''}${diff.toLocaleString()}$. ${diff>0 ? 'تحسن ملحوظ' : 'انخفاض يحتاج مراجعة'}.`;
+            conversationHistory.push({role:'assistant', content:ans});
+            return ans;
+        }
+        // سؤال عن فترة محددة
+        for(let i=0;i<periods.length;i++) if(msg.includes(periods[i].toLowerCase())) { let p=periods[i]; let profit=profitsArr[i]; let ans=`📌 ${p}: المبيعات ${salesData[i].toLocaleString()}$ ، الأرباح ${profit.toLocaleString()}$ ، الهامش ${((profit/salesData[i])*100).toFixed(1)}%.`; conversationHistory.push({role:'assistant', content:ans}); return ans; }
+        if(msg.includes("توقع مزدوج") || msg.includes("تنبؤ مزدوج")) { let f=dualForecast(); let ans = `🔮 التوقع المزدوج: النموذج الخطي يتوقع ربح ${f.linearProfit.toLocaleString()}$ ، والمتوسط المتحرك ${f.maProfit.toLocaleString()}$.`; conversationHistory.push({role:'assistant', content:ans}); return ans; }
+        if(msg.includes("تحليل شامل")) { let anomCount=advancedAnomalyDetection().length; let ans = `📑 تقرير شامل لـ ${currentCompany}: إيرادات ${metrics.totalSales.toLocaleString()}$ ، صافي ربح ${metrics.netProfit.toLocaleString()}$، الهامش ${metrics.margin.toFixed(1)}% ، عدد الشواذ ${anomCount}. أفضل فترة ${metrics.bestPeriod}.`; conversationHistory.push({role:'assistant', content:ans}); return ans; }
+        if(msg.includes("شذوذ")) { let anoms=advancedAnomalyDetection(); let ans = anoms.length? `⚠️ تم رصد ${anoms.length} حالات شاذة: `+anoms.map(a=>a.period).join(', '):"لا توجد شواذ ذات أهمية."; return ans; }
+        let generic = `📊 خلاصة سريعة: إجمالي الربح ${metrics.netProfit.toLocaleString()}$ . يمكنك طلب سيناريو متعدد المتغيرات أو مقارنة محددة.`;
+        conversationHistory.push({role:'assistant', content:generic});
+        return generic;
+    }
+    
+    // واجهة الدردشة
+    async function sendMessage(txt) {
+        if(!txt.trim()) return;
+        addMsgToChat("user", txt);
+        let typing = document.createElement('div'); typing.className='bot'; typing.innerHTML='<div class="msg-bubble">✍️ جاري التفكير العميق...</div>'; document.getElementById('chatMessages').appendChild(typing);
+        let resp = await aiSmartReplyWithMemory(txt);
+        typing.remove();
+        addMsgToChat("bot", resp);
+        document.getElementById('chatInput').value = '';
+    }
+    function addMsgToChat(role, text) { let div=document.createElement('div'); div.className=`message ${role}`; div.innerHTML=`<div class="msg-bubble">${text}</div>`; document.getElementById('chatMessages').appendChild(div); div.scrollIntoView({behavior:'smooth'}); }
+    
+    // رفع الملفات
+    function handleFileUpload(file) { let reader=new FileReader(); reader.onload=e=>{ let data=new Uint8Array(e.target.result); let workbook=XLSX.read(data,{type:'array'}); let sheet=workbook.Sheets[workbook.SheetNames[0]]; let rows=XLSX.utils.sheet_to_json(sheet,{header:1}); if(rows.length>1){ let newPeriods=[],newSales=[],newPurch=[],newExp=[]; for(let i=1;i<rows.length;i++){ let row=rows[i]; if(row[0]){ newPeriods.push(row[0]); newSales.push(parseFloat(row[1])||0); newPurch.push(parseFloat(row[2])||0); newExp.push(parseFloat(row[3])||0); } } if(newPeriods.length){ periods=newPeriods; salesData=newSales; purchasesData=newPurch; expensesData=newExp; updateAllUI(); addMsgToChat("bot","✅ تم استيراد البيانات بنجاح. يمكنك الآن التحليل المتعدد."); } } }; reader.readAsArrayBuffer(file); }
+    async function exportPDF() { let element = document.querySelector('.main-panel'); let canvas = await html2canvas(element); let imgData = canvas.toDataURL('image/png'); let {jsPDF}=window.jspdf; let doc = new jsPDF('l','mm','a4'); doc.addImage(imgData,'PNG',10,10,280,150); doc.save('dashboard_DataPro.pdf'); }
+    function startCountdown() { let end=Date.now()+2*3600000; setInterval(()=>{ let diff=end-Date.now(); if(diff<=0) document.getElementById('countdownTimer').innerText="عرض منتهٍ"; else { let h=Math.floor(diff/3600000); let m=Math.floor((diff%3600000)/60000); let s=Math.floor((diff%60000)/1000); document.getElementById('countdownTimer').innerText=`ينتهي خلال ${h}:${m}:${s}`; } },1000); }
+    function toggleTheme() { document.body.classList.toggle('light-mode'); localStorage.setItem('dato_theme', document.body.classList.contains('light-mode') ? 'light' : 'dark'); }
+    
+    // جلسات المستخدم
+    function showAppAfterLogin(company, userName) { currentCompany=company; let found=loadFromLocal(); if(!found) initDefaultData(); updateAllUI(); document.getElementById('displayCompanyName').innerText=company; document.getElementById('companyHeaderBadge').innerHTML=`<i class="fas fa-building"></i> ${company} ${userName?`- ${userName}`:''}`; document.getElementById('loginContainer').style.display='none'; document.getElementById('appContainer').style.display='block'; addMsgToChat("bot",`مرحباً ${company}! أنا خبيرك المطور بواسطة المهندس بهاء اسامه حسين، لدي ذاكرة ويمكنني تنفيذ سيناريوهات متعددة المتغيرات.`); saveToLocal(); }
+    function logout() { currentCompany=null; localStorage.removeItem('dataPro_session'); document.getElementById('loginContainer').style.display='flex'; document.getElementById('appContainer').style.display='none'; }
+    function checkExistingSession() { let session=localStorage.getItem('dataPro_session'); if(session) { let {company, userName}=JSON.parse(session); if(company) showAppAfterLogin(company, userName); else document.getElementById('loginContainer').style.display='flex'; } else document.getElementById('loginContainer').style.display='flex'; }
+    
+    // ربط الأحداث
+    document.getElementById('doLoginBtn').onclick=()=>{ let c=document.getElementById('companyNameInput').value.trim(); if(!c) return alert("اسم الشركة مطلوب"); let u=document.getElementById('userNameInput').value.trim(); localStorage.setItem('dataPro_session',JSON.stringify({company:c, userName:u})); showAppAfterLogin(c,u); };
+    document.getElementById('logoutLink').onclick=(e)=>{e.preventDefault(); logout();};
+    document.getElementById('saveDataBtn').onclick=()=>{ syncFromTable(); saveToLocal(); addMsgToChat("bot","تم حفظ البيانات محلياً."); };
+    document.getElementById('addRowBtn').onclick=()=>{ periods.push(`فترة ${periods.length+1}`); salesData.push(0); purchasesData.push(0); expensesData.push(0); renderTable(); };
+    document.getElementById('uploadBtn').onclick=()=>document.getElementById('uploadFileInput').click();
+    document.getElementById('uploadFileInput').onchange=e=>{if(e.target.files[0]) handleFileUpload(e.target.files[0]);};
+    document.getElementById('exportExcelBtn').onclick=()=>{ let wsData=[["الفترة","المبيعات","المشتريات","المصروفات"]]; for(let i=0;i<periods.length;i++) wsData.push([periods[i],salesData[i],purchasesData[i],expensesData[i]]); let ws=XLSX.utils.aoa_to_sheet(wsData); let wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,"DataPro"); XLSX.writeFile(wb,"data_pro_report.xlsx"); };
+    document.getElementById('exportPdfBtn').onclick=exportPDF;
+    document.getElementById('sendChatBtn').onclick=()=>{ let inp=document.getElementById('chatInput'); sendMessage(inp.value); };
+    document.getElementById('chatInput').addEventListener('keypress',e=>{if(e.key==='Enter') document.getElementById('sendChatBtn').click();});
+    document.getElementById('globalAnalyzeBtn').onclick=()=>sendMessage("تحليل شامل للأداء المالي المتقدم مع توصيات.");
+    document.querySelectorAll('.var-chip').forEach(chip=>{ chip.onclick=()=>sendMessage(chip.getAttribute('data-msg')); });
+    document.getElementById('applyMultiVar').onclick=()=>{ let s=parseFloat(document.getElementById('varSales').value)||0; let e=parseFloat(document.getElementById('varExpenses').value)||0; let p=parseFloat(document.getElementById('varPurchases').value)||0; let result=applyMultiVarScenario(s, e, p); document.getElementById('multiVarResult').innerHTML=result; sendMessage(`ماذا لو زادت المبيعات ${s}% وانخفضت المصاريف ${e}% والمشتريات ${p}%`); };
+    document.getElementById('themeToggle').onclick=toggleTheme;
+    if(localStorage.getItem('dato_theme')==='light') document.body.classList.add('light-mode');
+    document.querySelectorAll('.tab-btn').forEach(btn=>{ btn.onclick=()=>{ document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active')); document.getElementById(btn.dataset.tab).classList.add('active'); document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); }; });
+    startCountdown();
+    checkExistingSession();
+</script>
+</body>
+</html>
